@@ -8,7 +8,7 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.networktables.NetworkTableEntry;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.networktables.StringPublisher;
@@ -43,9 +43,9 @@ public class VisionSubsystem extends SubsystemBase {
         cameraList.add(new PhotonVisionCamera("Arducam_OV9281_USB_Camera",
                 new Transform3d(
                         new Translation3d(
-                                Units.inchesToMeters(0.0), // left or right from center
-                                Units.inchesToMeters(8.0), // forward from robot center
-                                Units.inchesToMeters(12.0)), // distance up from the floor
+                                UnitConversions.inchesToMeters(0.0), // left or right from center
+                                UnitConversions.inchesToMeters(8.0), // forward from robot center
+                                UnitConversions.inchesToMeters(12.0)), // distance up from the floor
                         new Rotation3d(
                                 Rotation2d.fromDegrees(0).getRadians(), // roll
                                 Rotation2d.fromDegrees(0.0).getRadians(), // pitch
