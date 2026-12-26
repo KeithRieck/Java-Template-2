@@ -10,6 +10,7 @@ import org.wpilib.command2.button.CommandGamepad;
 import org.wpilib.command2.button.CommandJoystick;
 import org.wpilib.command2.button.CommandXboxController;
 import org.wpilib.command2.button.Trigger;
+import org.wpilib.framework.TimedRobot;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.tunable.Selectable;
@@ -41,6 +42,8 @@ public class RobotContainer {
     private final Selectable<Command> autoChooser;
 
     private static RobotContainer instance;
+
+    private final double period = TimedRobot.DEFAULT_PERIOD;
 
     public static synchronized RobotContainer getInstance() {
         if (instance == null) {
@@ -79,6 +82,7 @@ public class RobotContainer {
                 rightJoystick::getY,
                 rightJoystick::getX,
                 leftJoystick::getX,
+                period,
                 driveSubsystem));
     }
 
@@ -95,6 +99,7 @@ public class RobotContainer {
                 xboxController::getLeftY,
                 xboxController::getLeftX,
                 xboxController::getRightX,
+                period,
                 driveSubsystem));
     }
 

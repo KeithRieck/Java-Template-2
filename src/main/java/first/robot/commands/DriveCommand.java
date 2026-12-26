@@ -18,6 +18,7 @@ public class DriveCommand extends Command {
     private final DoubleSupplier forwardStick;
     private final DoubleSupplier sidewaysStick;
     private final DoubleSupplier rotStick;
+    private final double period;
 
     /**
      * Drive the robot using joysticks.
@@ -28,11 +29,12 @@ public class DriveCommand extends Command {
      * @param rotSticky
      * @param drive         DriveSubsystem
      */
-    public DriveCommand(DoubleSupplier forwardStick, DoubleSupplier sidewaysStick, DoubleSupplier rotStick,
+    public DriveCommand(DoubleSupplier forwardStick, DoubleSupplier sidewaysStick, DoubleSupplier rotStick, double period,
             DriveSubsystem drive) {
         this.forwardStick = forwardStick;
         this.sidewaysStick = sidewaysStick;
         this.rotStick = rotStick;
+        this.period = period;
         this.driveSubsystem = drive;
         addRequirements(this.driveSubsystem);
     }
@@ -45,6 +47,6 @@ public class DriveCommand extends Command {
                 DriveConstants.DRIVE_DEAD_BAND) * -1;
         double rot = MathUtil.applyDeadband(rotStick.getAsDouble() * Math.abs(rotStick.getAsDouble()),
                 DriveConstants.DRIVE_DEAD_BAND) * -1;
-        driveSubsystem.drive(xSpeed, ySpeed, rot, true);
+        driveSubsystem.drive(xSpeed, ySpeed, rot, true, period);
     }
 }
