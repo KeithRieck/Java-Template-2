@@ -4,6 +4,8 @@
 
 package first.robot.subsystems;
 
+import static java.lang.Math.toDegrees;
+
 import java.util.Optional;
 
 import org.wpilib.command2.SubsystemBase;
@@ -20,7 +22,6 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
-import org.wpilib.math.util.Units;
 import org.wpilib.networktables.NetworkTableEntry;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.networktables.StructPublisher;
@@ -55,7 +56,7 @@ public class DriveSubsystem extends SubsystemBase {
             DriveConstants.REAR_RIGHT_CHASSIS_ANGULAR_OFFSET);
 
     // The gyro sensor
-    private final OnboardIMU gyro = new OnboardIMU(OnboardIMU.MountOrientation.FLAT);
+    private final OnboardIMU imu = new OnboardIMU(OnboardIMU.MountOrientation.FLAT);
 
     // Odometry class for tracking robot pose
     private final SwerveDrivePoseEstimator odometry = new SwerveDrivePoseEstimator(
@@ -102,7 +103,7 @@ public class DriveSubsystem extends SubsystemBase {
     private double simulatedGyroRate;
 
     public DriveSubsystem() {
-        gyro.resetYaw();
+        imu.resetYaw();
 
         Tunables.publish("Odometry", odometryDisplay);
         odometryLogger = NetworkTableInstance.getDefault().getStructTopic("Odometry", Pose2d.struct).publish();
@@ -166,33 +167,37 @@ public class DriveSubsystem extends SubsystemBase {
     /**
      * Method to drive the robot using joystick info.
      *
-     * @param xSpeed        Speed of the robot in the x direction (forward).
+     * @param xVelocity     Speed of the robot in the x direction (forward).
      * @param ySpeed        Speed of the robot in the y direction (sideways).
      * @param rot           Angular rate of the robot.
      * @param fieldRelative Whether the provided x and y speeds are relative to
      *                      the field.
+     * @param period        The duration of the timestep the velocities should be
+     *                      applied for, in seconds.
      */
-    public void drive(double xSpeed, double ySpeed, double rot, boolean fieldRelative) {
+    public void drive(double xVelocity, double yVelocity, double rot, boolean fieldRelative, double period) {
         // Convert the commanded speeds into the correct units for the drivetrain
-        double xSpeedDelivered = xSpeed * DriveConstants.MAX_SPEED_METERS_PER_SECOND;
-        double ySpeedDelivered = ySpeed * DriveConstants.MAX_SPEED_METERS_PER_SECOND;
+        double xVelocityDelivered = xVelocity * DriveConstants.MAX_SPEED_METERS_PER_SECOND;
+        double yVelocityDelivered = yVelocity * DriveConstants.MAX_SPEED_METERS_PER_SECOND;
         double rotDelivered = rot * DriveConstants.MAX_ANGULAR_SPEED;
 
-        ChassisVelocities robotRelativeChassisVelocity = fieldRelative
-                ? fromFieldRelativeSpeeds(xSpeedDelivered, ySpeedDelivered,
+        ChassisVelocities chassisVelocities = fieldRelative
+                ? fromFieldRelativeSpeeds(xVelocityDelivered, yVelocityDelivered,
                         rotDelivered,
                         Rotation2d.fromDegrees(getHeading()))
-                : new ChassisVelocities(xSpeedDelivered, ySpeedDelivered, rotDelivered);
-        SwerveModuleVelocity[] swerveModuleVelocity = DriveConstants.DRIVE_KINEMATICS
-                .toSwerveModuleVelocities(robotRelativeChassisVelocity);
-        swerveModuleVelocity = SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocity,
-                DriveConstants.MAX_SPEED_METERS_PER_SECOND);
-        frontLeftModule.setDesiredState(swerveModuleVelocity[0]);
-        frontRightModule.setDesiredState(swerveModuleVelocity[1]);
-        rearLeftModule.setDesiredState(swerveModuleVelocity[2]);
-        rearRightModule.setDesiredState(swerveModuleVelocity[3]);
+                : new ChassisVelocities(xVelocityDelivered, yVelocityDelivered, rotDelivered);
+        chassisVelocities = chassisVelocities.discretize(period);
 
-        this.swerveModuleVelocitys = swerveModuleVelocity;
+        SwerveModuleVelocity[] swerveModuleVelocities = DriveConstants.DRIVE_KINEMATICS
+                .toSwerveModuleVelocities(chassisVelocities);
+        swerveModuleVelocities = SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities,
+                DriveConstants.MAX_SPEED_METERS_PER_SECOND);
+        frontLeftModule.setDesiredVelocity(swerveModuleVelocities[0]);
+        frontRightModule.setDesiredVelocity(swerveModuleVelocities[1]);
+        rearLeftModule.setDesiredVelocity(swerveModuleVelocities[2]);
+        rearRightModule.setDesiredVelocity(swerveModuleVelocities[3]);
+
+        this.swerveModuleVelocitys = swerveModuleVelocities;
     }
 
     private static ChassisVelocities fromFieldRelativeSpeeds(
@@ -213,10 +218,10 @@ public class DriveSubsystem extends SubsystemBase {
     public void setModuleStates(SwerveModuleVelocity[] desiredStates) {
         desiredStates = SwerveDriveKinematics.desaturateWheelVelocities(
                 desiredStates, DriveConstants.MAX_SPEED_METERS_PER_SECOND);
-        frontLeftModule.setDesiredState(desiredStates[0]);
-        frontRightModule.setDesiredState(desiredStates[1]);
-        rearLeftModule.setDesiredState(desiredStates[2]);
-        rearRightModule.setDesiredState(desiredStates[3]);
+        frontLeftModule.setDesiredVelocity(desiredStates[0]);
+        frontRightModule.setDesiredVelocity(desiredStates[1]);
+        rearLeftModule.setDesiredVelocity(desiredStates[2]);
+        rearRightModule.setDesiredVelocity(desiredStates[3]);
     }
 
     /**
@@ -233,7 +238,7 @@ public class DriveSubsystem extends SubsystemBase {
      * Zeroes the heading of the robot.
      */
     public void zeroHeading() {
-        gyro.resetYaw();
+        imu.resetYaw();
         if (Robot.isSimulation()) {
             simulatedGyroAngle = Rotation2d.fromDegrees(0);
             simulatedGyroRate = 0;
@@ -248,7 +253,7 @@ public class DriveSubsystem extends SubsystemBase {
      */
     public double getHeading() {
         if (RobotBase.isReal()) {
-            return Units.radiansToDegrees(gyro.getAngleZ());
+            return toDegrees(imu.getAngleZ());
         } else {
             return simulatedGyroAngle.getDegrees();
         }
@@ -260,7 +265,8 @@ public class DriveSubsystem extends SubsystemBase {
      * @return The turn rate of the robot, in degrees per second
      */
     public double getTurnRate() {
-        return Units.radiansToDegrees(gyro.getGyroRateZ()) * (DriveConstants.GYRO_REVERSED ? -1.0 : 1.0);
+        double turnRateRadiansPerSecond = imu.getGyroRateZ();
+        return toDegrees(turnRateRadiansPerSecond) * (DriveConstants.GYRO_REVERSED ? -1.0 : 1.0);
     }
 
     /**
@@ -268,10 +274,10 @@ public class DriveSubsystem extends SubsystemBase {
      */
     public ChassisVelocities getChassisVelocities() {
         ChassisVelocities speeds = Constants.DriveConstants.DRIVE_KINEMATICS.toChassisVelocities(
-                frontLeftModule.getState(),
-                frontRightModule.getState(),
-                rearLeftModule.getState(),
-                rearRightModule.getState());
+                frontLeftModule.getVelocity(),
+                frontRightModule.getVelocity(),
+                rearLeftModule.getVelocity(),
+                rearRightModule.getVelocity());
 
         return speeds;
     }

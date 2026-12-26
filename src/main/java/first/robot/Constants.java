@@ -11,7 +11,7 @@ import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.linalg.Vector;
 import org.wpilib.math.numbers.N3;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 
 import com.revrobotics.spark.FeedbackSensor;
 import com.revrobotics.spark.config.SparkMaxConfig;
@@ -45,9 +45,9 @@ public final class Constants {
         public static final double MAX_ANGULAR_SPEED = 2 * Math.PI; // radians per second
 
         // Chassis configuration
-        public static final double TRACK_WIDTH = Units.inchesToMeters(25.25);
+        public static final double TRACK_WIDTH = UnitConversions.inchesToMeters(25.25);
         // Distance between centers of right and left wheels on robot
-        public static final double WHEEL_BASE = Units.inchesToMeters(25.25);
+        public static final double WHEEL_BASE = UnitConversions.inchesToMeters(25.25);
 
         // The MAXSwerve module can be configured with one of three pinion gears: 12T,
         // 13T, or 14T. This changes the drive speed of the module (a pinion gear with
@@ -91,9 +91,9 @@ public final class Constants {
 
                // SwerveDrivePoseEstimator configurations
         public static final Pose2d INITIAL_POSE_METERS = Pose2d.ZERO;
-        public static final Vector<N3> STATE_STD_DEVS = VecBuilder.fill(0.05, 0.05, Units.degreesToRadians(5));
-        public static final Vector<N3> VISION_MEASUREMENT_STD_DEVS = VecBuilder.fill(0.5, 0.5, Units.degreesToRadians(30));
-
+        public static final Vector<N3> STATE_STD_DEVS = VecBuilder.fill(0.05, 0.05, UnitConversions.degreesToRadians(5));
+        public static final Vector<N3> VISION_MEASUREMENT_STD_DEVS = VecBuilder.fill(0.5, 0.5,
+                UnitConversions.degreesToRadians(30));
 
         public static final boolean GYRO_REVERSED = false;
         public static final double DRIVE_DEAD_BAND = 0.05;
